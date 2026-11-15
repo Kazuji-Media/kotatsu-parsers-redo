@@ -2,7 +2,7 @@ name: Sync upstream parsers
 
 on:
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '23 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
           ref: master
           fetch-depth: 0
 
-      - name: Integrate upstream if there are no conflicts
+      - name: Integrate upstream
         id: sync
         env:
           DISPATCH_TOKEN: ${{ secrets.KAZUJI_DISPATCH_TOKEN }}
@@ -43,8 +43,27 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if ! git merge --no-edit "$upstream"; then
-            echo '::error::Upstream changes conflict with the fork; resolve them manually.'
-            exit 1
+            # Keep the fork's intentional removal of Discord notifications and take the
+            # upstream-generated parser count. Stop for any other conflict for review.
+            conflicts=$(git diff --name-only --diff-filter=U)
+            while IFS= read -r path; do
+              [[ -z "$path" ]] && continue
+              case "$path" in
+                .github/summary.yaml)
+                  git checkout --theirs -- "$path"
+                  git add -- "$path"
+                  ;;
+                .github/workflows/discord.yml)
+                  git rm -- "$path"
+                  ;;
+                *)
+                  git merge --abort
+                  echo "::error::Unexpected upstream conflict in $path; resolve it manually."
+                  exit 1
+                  ;;
+              esac
+            done <<< "$conflicts"
+            git commit --no-edit
           fi
           git push origin HEAD:master
           echo 'changed=true' >> "$GITHUB_OUTPUT"
