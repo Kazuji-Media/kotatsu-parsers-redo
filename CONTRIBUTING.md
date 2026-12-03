@@ -29,6 +29,8 @@ and improved error messages.
 
 ## Writing your parser
 
+When adding a source, changing its site mapping, or diagnosing catalog/chapter/page extraction, use the [Kotatsu parser source skill](.agents/skills/kotatsu-parser-source/SKILL.md). It guides source investigation, implementation choices, contract tests, and layered validation.
+
 So, you want to create a parser, that will provide access to manga from a website.
 First, you should explore a website to learn about API availability.
 If it does not contain any documentation about
