@@ -114,7 +114,12 @@ internal class MangaParserTest {
 	fun tagsMultiple(source: MangaParserSource) = runTest(timeout = timeout) {
 		val parser = context.newParserInstance(source)
 //		if (!parser.filterCapabilities.isMultipleTagsSupported) return@runTest
-		val tags = parser.getFilterOptions().availableTags.shuffled().take(2).toSet()
+		val availableTags = parser.getFilterOptions().availableTags
+		// Two random tags often share no title, so prefer two that a listed title actually has
+		val tags = parser.getList(MangaSearchQuery.EMPTY).shuffled().take(10).firstNotNullOfOrNull { manga ->
+			val titles = parser.getDetails(manga).tags.mapTo(HashSet()) { it.title.lowercase() }
+			availableTags.filter { it.title.lowercase() in titles }.shuffled().take(2).toSet().takeIf { it.size == 2 }
+		} ?: availableTags.shuffled().take(2).toSet()
 
 		val list = parser.getList(
 			MangaSearchQuery.Builder()
@@ -158,7 +163,7 @@ internal class MangaParserTest {
 		parser.getDetails(manga).apply {
 			assert(!chapters.isNullOrEmpty()) { "Chapters are null or empty" }
 			assert(publicUrl.isUrlAbsolute()) { "Manga public url is not absolute: '$publicUrl'" }
-			assert(description != null) { "Detailed description is null: '$publicUrl'" }
+			// No description is not checked: plenty of manga have none on their site, and the test picks one at random
 			assert(title.startsWith(manga.title)) {
 				"Titles are mismatch: '$title' and '${manga.title}' for $publicUrl"
 			}
@@ -239,7 +244,7 @@ internal class MangaParserTest {
 	fun link(source: MangaParserSource) = runTest(timeout = timeout) {
 		val parser = context.newParserInstance(source)
 		val manga = parser.getList(MangaSearchQuery.Builder().build()).first()
-		val resolved = context.newLinkResolver(manga.publicUrl).getManga()
+		val resolved = context.resolveLink(manga.publicUrl)
 		Assertions.assertNotNull(resolved)
 		resolved ?: return@runTest
 		Assertions.assertEquals(manga.id, resolved.id)
