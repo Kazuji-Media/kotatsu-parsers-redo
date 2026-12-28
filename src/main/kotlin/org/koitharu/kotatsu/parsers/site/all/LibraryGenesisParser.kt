@@ -40,7 +40,7 @@ import java.util.Locale
 internal class LibraryGenesisParser(context: MangaLoaderContext) :
 	PagedMangaParser(context, MangaParserSource.LIBGEN, pageSize = 25) {
 
-	override val configKeyDomain = ConfigKey.Domain("libgen.bz", "libgen.la", "libgen.li", "libgen.gl")
+	override val configKeyDomain = ConfigKey.Domain("libgen.li", "libgen.bz", "libgen.la", "libgen.gl")
 
 	@Volatile
 	private var preferredMirror: String? = null
