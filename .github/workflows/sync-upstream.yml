@@ -43,8 +43,8 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if ! git merge --no-edit "$upstream"; then
-            # Keep the fork's intentional removal of Discord notifications and take the
-            # upstream-generated parser count. Stop for any other conflict for review.
+            # Keep the fork's intentional removal of external CI/publishing/Discord workflows
+            # and take the upstream-generated parser count. Stop for any other conflict for review.
             conflicts=$(git diff --name-only --diff-filter=U)
             while IFS= read -r path; do
               [[ -z "$path" ]] && continue
@@ -53,8 +53,13 @@ jobs:
                   git checkout --theirs -- "$path"
                   git add -- "$path"
                   ;;
-                .github/workflows/discord.yml)
-                  git rm -- "$path"
+                .github/workflows/discord.yml|.github/workflows/publish-parsers-bundle.yml|.github/workflows/pull-request.yml)
+                  if git cat-file -e "$before:$path" 2>/dev/null; then
+                    git merge --abort
+                    echo "::error::Unexpected conflict on existing workflow $path; resolve it manually."
+                    exit 1
+                  fi
+                  git rm -f -- "$path"
                   ;;
                 *)
                   git merge --abort
@@ -64,6 +69,12 @@ jobs:
               esac
             done <<< "$conflicts"
             git commit --no-edit
+          fi
+          changed_workflows=$(git diff --name-only "$before"..HEAD -- .github/workflows/)
+          if [[ -n "$changed_workflows" ]]; then
+            git reset --hard "$before"
+            echo "::error::Upstream sync attempted to add or modify workflow files (${changed_workflows//$'\n'/, }); refusing to push."
+            exit 1
           fi
           git push origin HEAD:master
           echo 'changed=true' >> "$GITHUB_OUTPUT"
