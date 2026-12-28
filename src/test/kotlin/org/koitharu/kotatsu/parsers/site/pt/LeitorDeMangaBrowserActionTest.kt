@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
 import org.koitharu.kotatsu.parsers.MangaLoaderContextMock
 import org.koitharu.kotatsu.parsers.MangaParser
+import org.koitharu.kotatsu.parsers.ParsersBundle
 import org.koitharu.kotatsu.parsers.bitmap.Bitmap
 import org.koitharu.kotatsu.parsers.config.MangaSourceConfig
 import org.koitharu.kotatsu.parsers.model.MangaChapter
@@ -92,6 +93,7 @@ internal class LeitorDeMangaBrowserActionTest {
 
 		override val httpClient get() = delegate.httpClient
 		override val cookieJar get() = delegate.cookieJar
+		override val parsers: ParsersBundle get() = delegate.parsers
 
 		@Deprecated("Provide a base url")
 		override suspend fun evaluateJs(script: String): String? = evaluateJs("", script, 10_000L)
